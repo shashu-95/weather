@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App - Beautiful & Animated</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Animated background -->
+    <div class="weather-bg">
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        <div class="cloud cloud3"></div>
+        <div id="weather-animations"></div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1 class="app-title">
+                <i class="fas fa-cloud-sun"></i>
+                Weather App
+            </h1>
+        </header>
+
+        <!-- Search Section -->
+        <div class="search-container">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="cityInput" 
+                    placeholder="Enter city name..." 
+                    autocomplete="off"
+                >
+                <button id="searchBtn" class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <button id="locationBtn" class="location-btn" title="Use my location">
+                <i class="fas fa-location-crosshairs"></i>
+            </button>
+        </div>
+
+        <!-- Recent Cities Section -->
+        <div id="recentCitiesContainer" class="recent-cities-container hidden">
+            <h3 class="recent-title">
+                <i class="fas fa-clock-rotate-left"></i>
+                Recent Searches
+            </h3>
+            <div id="recentCitiesList" class="recent-cities-list"></div>
+            <button id="clearHistoryBtn" class="clear-history-btn">
+                <i class="fas fa-trash"></i> Clear History
+            </button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Loading weather data...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error" class="error-message hidden">
+            <i class="fas fa-exclamation-circle"></i>
+            <p id="errorText"></p>
+        </div>
+
+        <!-- Weather Display -->
+        <div id="weatherDisplay" class="weather-display hidden">
+            <!-- Current Weather -->
+            <div class="current-weather">
+                <div class="location-info">
+                    <h2 id="cityName"></h2>
+                    <p id="currentDate"></p>
+                </div>
+
+                <div class="weather-main">
+                    <div class="temperature-display">
+                        <img id="weatherIcon" src="" alt="Weather icon" class="weather-icon">
+                        <div class="temp-info">
+                            <h1 id="temperature" class="temperature"></h1>
+                            <p id="description" class="description"></p>
+                        </div>
+                    </div>
+
+                    <div class="weather-details">
+                        <div class="detail-item">
+                            <i class="fas fa-temperature-three-quarters"></i>
+                            <div>
+                                <p class="detail-label">Feels Like</p>
+                                <p id="feelsLike" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-droplet"></i>
+                            <div>
+                                <p class="detail-label">Humidity</p>
+                                <p id="humidity" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-wind"></i>
+                            <div>
+                                <p class="detail-label">Wind Speed</p>
+                                <p id="windSpeed" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-gauge"></i>
+                            <div>
+                                <p class="detail-label">Pressure</p>
+                                <p id="pressure" class="detail-value"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sun-times">
+                    <div class="sun-item">
+                        <i class="fas fa-sun sunrise"></i>
+                        <div>
+                            <p class="sun-label">Sunrise</p>
+                            <p id="sunrise" class="sun-time"></p>
+                        </div>
+                    </div>
+                    <div class="sun-item">
+                        <i class="fas fa-moon sunset"></i>
+                        <div>
+                            <p class="sun-label">Sunset</p>
+                            <p id="sunset" class="sun-time"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5-Day Forecast -->
+            <div class="forecast-section">
+                <h3 class="forecast-title">
+                    <i class="fas fa-calendar-days"></i>
+                    5-Day Forecast
+                </h3>
+                <div id="forecast" class="forecast-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Made By Shashank Gowda <i class="fas fa-heart"></i> </p>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
