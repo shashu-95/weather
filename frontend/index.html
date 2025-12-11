@@ -25,22 +25,36 @@
             </h1>
         </header>
 
-        <!-- Search Section -->
-        <div class="search-container">
-            <div class="search-box">
-                <input 
-                    type="text" 
-                    id="cityInput" 
-                    placeholder="Enter city name..." 
-                    autocomplete="off"
-                >
-                <button id="searchBtn" class="search-btn">
-                    <i class="fas fa-search"></i>
+        <!-- Controls Section -->
+        <div class="controls-container">
+            <div class="search-container">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="cityInput" 
+                        placeholder="Enter city name..." 
+                        autocomplete="off"
+                    >
+                    <button id="searchBtn" class="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <button id="locationBtn" class="location-btn" title="Use my location">
+                    <i class="fas fa-location-crosshairs"></i>
                 </button>
             </div>
-            <button id="locationBtn" class="location-btn" title="Use my location">
-                <i class="fas fa-location-crosshairs"></i>
-            </button>
+            <div class="feature-controls">
+                <button id="tempToggleBtn" class="control-btn" title="Toggle Temperature Unit">
+                    <i class="fas fa-thermometer-half"></i>
+                    <span id="tempUnit">°C</span>
+                </button>
+                <button id="darkModeBtn" class="control-btn" title="Toggle Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="compareBtn" class="control-btn" title="Compare Cities">
+                    <i class="fas fa-code-compare"></i>
+                </button>
+            </div>
         </div>
 
         <!-- Recent Cities Section -->
@@ -65,6 +79,15 @@
         <div id="error" class="error-message hidden">
             <i class="fas fa-exclamation-circle"></i>
             <p id="errorText"></p>
+        </div>
+
+        <!-- Weather Alerts -->
+        <div id="alertsContainer" class="alerts-container hidden">
+            <h3 class="alerts-title">
+                <i class="fas fa-triangle-exclamation"></i>
+                Weather Alerts
+            </h3>
+            <div id="alertsList" class="alerts-list"></div>
         </div>
 
         <!-- Weather Display -->
@@ -114,6 +137,60 @@
                                 <p id="pressure" class="detail-value"></p>
                             </div>
                         </div>
+                        <div class="detail-item">
+                            <i class="fas fa-eye"></i>
+                            <div>
+                                <p class="detail-label">Visibility</p>
+                                <p id="visibility" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-water"></i>
+                            <div>
+                                <p class="detail-label">Dew Point</p>
+                                <p id="dewPoint" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-sun"></i>
+                            <div>
+                                <p class="detail-label">UV Index</p>
+                                <p id="uvIndex" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-cloud-rain"></i>
+                            <div>
+                                <p class="detail-label">Rain Chance</p>
+                                <p id="rainChance" class="detail-value"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Air Quality Section -->
+                    <div class="aqi-section">
+                        <h4 class="aqi-title">
+                            <i class="fas fa-leaf"></i>
+                            Air Quality Index
+                        </h4>
+                        <div class="aqi-details">
+                            <div class="aqi-item">
+                                <p class="aqi-label">US EPA</p>
+                                <p id="aqiUS" class="aqi-value"></p>
+                            </div>
+                            <div class="aqi-item">
+                                <p class="aqi-label">PM 2.5</p>
+                                <p id="pm25" class="aqi-value"></p>
+                            </div>
+                            <div class="aqi-item">
+                                <p class="aqi-label">PM 10</p>
+                                <p id="pm10" class="aqi-value"></p>
+                            </div>
+                            <div class="aqi-item">
+                                <p class="aqi-label">O₃</p>
+                                <p id="o3" class="aqi-value"></p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -135,6 +212,15 @@
                 </div>
             </div>
 
+            <!-- Hourly Forecast -->
+            <div id="hourlySection" class="hourly-section hidden">
+                <h3 class="hourly-title">
+                    <i class="fas fa-clock"></i>
+                    Hourly Forecast
+                </h3>
+                <div id="hourlyForecast" class="hourly-container"></div>
+            </div>
+
             <!-- 5-Day Forecast -->
             <div class="forecast-section">
                 <h3 class="forecast-title">
@@ -142,6 +228,30 @@
                     5-Day Forecast
                 </h3>
                 <div id="forecast" class="forecast-container"></div>
+            </div>
+
+            <!-- City Comparison Modal -->
+            <div id="compareModal" class="modal hidden">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>Compare Cities</h2>
+                        <button id="closeCompareBtn" class="close-btn">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="text" id="compareInput" placeholder="Enter cities (comma-separated, max 5)" class="compare-input">
+                        <button id="compareSearchBtn" class="compare-search-btn">Compare</button>
+                    </div>
+                    <div id="comparisonResult" class="comparison-result"></div>
+                </div>
+            </div>
+
+            <!-- Weather History Section -->
+            <div id="historySection" class="history-section hidden">
+                <h3 class="history-title">
+                    <i class="fas fa-history"></i>
+                    Weather History
+                </h3>
+                <div id="historyContainer" class="history-container"></div>
             </div>
         </div>
     </div>

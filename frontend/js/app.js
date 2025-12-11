@@ -1,6 +1,9 @@
 const API_BASE_URL = 'http://localhost:5000/api';
 
-// DOM Elements
+let currentWeatherData = null;
+let currentTemperatureUnit = 'C';
+let isDarkMode = false;
+
 const cityInput = document.getElementById('cityInput');
 const searchBtn = document.getElementById('searchBtn');
 const locationBtn = document.getElementById('locationBtn');
@@ -11,8 +14,20 @@ const weatherDisplay = document.getElementById('weatherDisplay');
 const recentCitiesContainer = document.getElementById('recentCitiesContainer');
 const recentCitiesList = document.getElementById('recentCitiesList');
 const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+const tempToggleBtn = document.getElementById('tempToggleBtn');
+const darkModeBtn = document.getElementById('darkModeBtn');
+const compareBtn = document.getElementById('compareBtn');
+const compareModal = document.getElementById('compareModal');
+const closeCompareBtn = document.getElementById('closeCompareBtn');
+const compareSearchBtn = document.getElementById('compareSearchBtn');
+const compareInput = document.getElementById('compareInput');
+const alertsContainer = document.getElementById('alertsContainer');
+const alertsList = document.getElementById('alertsList');
+const hourlySection = document.getElementById('hourlySection');
+const hourlyForecast = document.getElementById('hourlyForecast');
+const historySection = document.getElementById('historySection');
+const historyContainer = document.getElementById('historyContainer');
 
-// Recent cities array (stored in browser's localStorage)
 let recentCities = [];
 
 // Load recent cities from localStorage
@@ -116,10 +131,15 @@ cityInput.addEventListener('keypress', (e) => {
 });
 
 locationBtn.addEventListener('click', getLocationWeather);
+tempToggleBtn.addEventListener('click', toggleTemperatureUnit);
+darkModeBtn.addEventListener('click', toggleDarkMode);
+compareBtn.addEventListener('click', () => compareModal.classList.remove('hidden'));
+closeCompareBtn.addEventListener('click', () => compareModal.classList.add('hidden'));
+compareSearchBtn.addEventListener('click', performCityComparison);
 
-// Initialize with default city
 window.addEventListener('load', () => {
     loadRecentCities();
+    loadSettings();
     fetchWeatherByCity('London');
 });
 
@@ -225,39 +245,241 @@ function getLocationWeather() {
     );
 }
 
-// Display weather data
 function displayWeather(data) {
-    // Update current weather
+    currentWeatherData = data;
+    
     cityName.textContent = `${data.city}, ${data.country}`;
     currentDate.textContent = formatDate(new Date());
     
     weatherIcon.src = `http://openweathermap.org/img/wn/${data.icon}@4x.png`;
     weatherIcon.alt = data.description;
     
-    temperature.textContent = `${data.temperature}°C`;
+    updateTemperatureDisplay(data);
     description.textContent = data.description;
     
-    feelsLike.textContent = `${data.feels_like}°C`;
     humidity.textContent = `${data.humidity}%`;
-    windSpeed.textContent = `${data.wind_speed} km/h`;
-    pressure.textContent = `${data.pressure} hPa`;
+    windSpeed.textContent = getCurrentUnitString(data.wind_speed_kph, data.wind_speed_mph, 'speed');
+    pressure.textContent = `${data.pressure_mb} hPa`;
+    visibility.textContent = getCurrentUnitString(data.visibility_km, data.visibility_miles, 'distance');
+    dewPoint.textContent = getCurrentUnitString(data.dew_point_c, data.dew_point_f, 'temp');
+    uvIndex.textContent = getUVIndexLabel(data.uv_index);
+    rainChance.textContent = `${data.forecast[0]['chance_of_rain']}%`;
+    
+    document.getElementById('aqiUS').textContent = getAQILabel(data.aqi.us_epa_index);
+    document.getElementById('pm25').textContent = `${data.aqi.pm2_5} µg/m³`;
+    document.getElementById('pm10').textContent = `${data.aqi.pm10} µg/m³`;
+    document.getElementById('o3').textContent = `${data.aqi.o3} ppb`;
     
     sunrise.textContent = data.sunrise;
     sunset.textContent = data.sunset;
     
-    // Update forecast
+    displayAlerts(data.alerts);
     displayForecast(data.forecast);
+    fetchAndDisplayHourly(data.city);
+    displayWeatherHistory(data.city);
     
-    // Update background based on weather
-    updateBackground(data.icon, parseFloat(data.wind_speed));
+    updateBackground(data.icon, parseFloat(data.wind_speed_kph));
     
-    // Add to recent cities
     addToRecentCities(data.city, data.country);
     
     showWeatherDisplay();
 }
 
-// Display 5-day forecast
+function updateTemperatureDisplay(data) {
+    if (currentTemperatureUnit === 'C') {
+        temperature.textContent = `${data.temperature_c}°C`;
+        feelsLike.textContent = `${data.feels_like_c}°C`;
+    } else {
+        temperature.textContent = `${data.temperature_f}°F`;
+        feelsLike.textContent = `${data.feels_like_f}°F`;
+    }
+}
+
+function getCurrentUnitString(metricValue, imperialValue, type) {
+    if (currentTemperatureUnit === 'C') {
+        if (type === 'temp') return `${Math.round(metricValue)}°C`;
+        if (type === 'speed') return `${Math.round(metricValue)} km/h`;
+        if (type === 'distance') return `${metricValue.toFixed(1)} km`;
+    } else {
+        if (type === 'temp') return `${Math.round(imperialValue)}°F`;
+        if (type === 'speed') return `${Math.round(imperialValue)} mph`;
+        if (type === 'distance') return `${imperialValue.toFixed(1)} mi`;
+    }
+}
+
+function toggleTemperatureUnit() {
+    currentTemperatureUnit = currentTemperatureUnit === 'C' ? 'F' : 'C';
+    document.getElementById('tempUnit').textContent = `°${currentTemperatureUnit}`;
+    localStorage.setItem('tempUnit', currentTemperatureUnit);
+    if (currentWeatherData) {
+        updateTemperatureDisplay(currentWeatherData);
+    }
+}
+
+function toggleDarkMode() {
+    isDarkMode = !isDarkMode;
+    document.body.classList.toggle('dark-mode');
+    darkModeBtn.classList.toggle('active');
+    localStorage.setItem('darkMode', isDarkMode);
+}
+
+function loadSettings() {
+    const savedTemp = localStorage.getItem('tempUnit');
+    if (savedTemp) {
+        currentTemperatureUnit = savedTemp;
+        document.getElementById('tempUnit').textContent = `°${currentTemperatureUnit}`;
+    }
+    
+    const savedDarkMode = localStorage.getItem('darkMode') === 'true';
+    if (savedDarkMode) {
+        isDarkMode = true;
+        document.body.classList.add('dark-mode');
+        darkModeBtn.classList.add('active');
+    }
+}
+
+function fetchAndDisplayHourly(city) {
+    fetch(`${API_BASE_URL}/weather/hourly?city=${encodeURIComponent(city)}`)
+        .then(res => res.json())
+        .then(data => displayHourlyForecast(data.hourly_forecast))
+        .catch(err => console.error('Error fetching hourly data:', err));
+}
+
+function displayHourlyForecast(hourly) {
+    hourlyForecast.innerHTML = '';
+    hourly.slice(0, 12).forEach((hour, index) => {
+        const hourCard = document.createElement('div');
+        hourCard.className = 'hourly-card';
+        hourCard.style.animationDelay = `${index * 0.05}s`;
+        hourCard.innerHTML = `
+            <div class="hourly-time">${hour.time}</div>
+            <img src="http://openweathermap.org/img/wn/${hour.icon}@2x.png" alt="${hour.description}" class="hourly-icon">
+            <div class="hourly-temp">${getCurrentUnitString(hour.temp_c, hour.temp_f, 'temp')}</div>
+            <div class="hourly-chance">${hour.chance_of_rain}% 🌧️</div>
+        `;
+        hourlyForecast.appendChild(hourCard);
+    });
+    hourlySection.classList.remove('hidden');
+}
+
+function displayAlerts(alerts) {
+    if (!alerts || alerts.length === 0) {
+        alertsContainer.classList.add('hidden');
+        return;
+    }
+    
+    alertsList.innerHTML = '';
+    alerts.forEach(alert => {
+        const alertItem = document.createElement('div');
+        alertItem.className = `alert-item alert-${alert.severity.toLowerCase()}`;
+        alertItem.innerHTML = `
+            <div class="alert-headline">${alert.headline}</div>
+            <div class="alert-description">${alert.description}</div>
+        `;
+        alertsList.appendChild(alertItem);
+    });
+    alertsContainer.classList.remove('hidden');
+}
+
+function performCityComparison() {
+    const cities = compareInput.value.trim().split(',').map(c => c.trim()).filter(c => c);
+    
+    if (cities.length === 0) {
+        alert('Please enter at least one city');
+        return;
+    }
+    
+    if (cities.length > 5) {
+        alert('Maximum 5 cities allowed');
+        return;
+    }
+    
+    const citiesParam = cities.join(',');
+    fetch(`${API_BASE_URL}/weather/compare?cities=${encodeURIComponent(citiesParam)}`)
+        .then(res => res.json())
+        .then(data => displayComparison(data.comparison))
+        .catch(err => showError('Error comparing cities: ' + err.message));
+}
+
+function displayComparison(comparison) {
+    const resultDiv = document.getElementById('comparisonResult');
+    resultDiv.innerHTML = '';
+    
+    if (comparison.length === 0) {
+        resultDiv.innerHTML = '<p>No results found</p>';
+        return;
+    }
+    
+    const table = document.createElement('div');
+    table.className = 'comparison-table';
+    
+    comparison.forEach(city => {
+        const card = document.createElement('div');
+        card.className = 'comparison-card';
+        card.innerHTML = `
+            <h4>${city.city}, ${city.country}</h4>
+            <div class="comp-detail">
+                <strong>Temp:</strong> ${getCurrentUnitString(Math.round(city.temperature_c), Math.round(city.temperature_f), 'temp')}
+            </div>
+            <div class="comp-detail">
+                <strong>Condition:</strong> ${city.description}
+            </div>
+            <div class="comp-detail">
+                <strong>Humidity:</strong> ${city.humidity}%
+            </div>
+            <div class="comp-detail">
+                <strong>Wind:</strong> ${getCurrentUnitString(city.wind_speed_kph, Math.round(city.wind_speed_kph * 0.621371), 'speed')}
+            </div>
+            <div class="comp-detail">
+                <strong>UV Index:</strong> ${getUVIndexLabel(city.uv_index)}
+            </div>
+            <div class="comp-detail">
+                <strong>AQI:</strong> ${getAQILabel(city.aqi_index)}
+            </div>
+        `;
+        table.appendChild(card);
+    });
+    
+    resultDiv.appendChild(table);
+}
+
+function displayWeatherHistory(city) {
+    fetch(`${API_BASE_URL}/weather/history?city=${encodeURIComponent(city)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.history && data.history.length > 0) {
+                const historyHTML = data.history.map(h => {
+                    const date = new Date(h.timestamp);
+                    const timeStr = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                    return `
+                        <div class="history-item">
+                            <span class="history-time">${timeStr}</span>
+                            <span class="history-temp">${Math.round(h.temperature)}°</span>
+                            <span class="history-desc">${h.description}</span>
+                        </div>
+                    `;
+                }).reverse().join('');
+                
+                historyContainer.innerHTML = historyHTML;
+                historySection.classList.remove('hidden');
+            }
+        })
+        .catch(err => console.error('Error fetching history:', err));
+}
+
+function getUVIndexLabel(uv) {
+    if (uv < 3) return `${uv} 🟢 Low`;
+    if (uv < 6) return `${uv} 🟡 Moderate`;
+    if (uv < 8) return `${uv} 🟠 High`;
+    if (uv < 11) return `${uv} 🔴 Very High`;
+    return `${uv} 🟣 Extreme`;
+}
+
+function getAQILabel(index) {
+    const labels = ['', 'Good', 'Fair', 'Moderate', 'Poor', 'Very Poor'];
+    return labels[index] || 'Unknown';
+}
+
 function displayForecast(forecast) {
     forecastContainer.innerHTML = '';
     
@@ -270,14 +492,25 @@ function displayForecast(forecast) {
         const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
         const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         
+        const tempDisplay = currentTemperatureUnit === 'C' 
+            ? `${day.temp_c}°C` 
+            : `${day.temp_f}°F`;
+        
         forecastCard.innerHTML = `
             <div class="forecast-date">${dayName}</div>
             <div class="forecast-date" style="font-size: 0.85rem;">${dateStr}</div>
             <img src="http://openweathermap.org/img/wn/${day.icon}@2x.png" 
                  alt="${day.description}" 
                  class="forecast-icon">
-            <div class="forecast-temp">${day.temp}°C</div>
+            <div class="forecast-temp">${tempDisplay}</div>
+            <div class="forecast-range">
+                ${currentTemperatureUnit === 'C' 
+                    ? `${day.min_temp_c}° - ${day.max_temp_c}°` 
+                    : `${day.min_temp_f}° - ${day.max_temp_f}°`}
+            </div>
             <div class="forecast-desc">${day.description}</div>
+            <div class="forecast-rain">🌧️ ${day.chance_of_rain}%</div>
+            <div class="forecast-uv">☀️ UV: ${day.uv_index.toFixed(1)}</div>
         `;
         
         forecastContainer.appendChild(forecastCard);
